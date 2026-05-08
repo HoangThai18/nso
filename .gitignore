@@ -68,6 +68,7 @@ SRC5M/Hashirama/lib/
 .project
 nbproject/private/
 nb-configuration.xml
+.claude/
 
 # ==== OS ====
 Thumbs.db
