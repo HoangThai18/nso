@@ -51,12 +51,22 @@ logs/
 hs_err_pid*.log
 
 # ==== Game data / runtime assets (non-source, lớn) ====
-# CLAUDE.md: templates cached lúc start; data/, resources/, Eff/, mob/ là asset chứ không phải source.
 SRC5M/Hashirama/resources/
 SRC5M/Hashirama/data/
 SRC5M/Hashirama/Eff/
 SRC5M/Hashirama/mob/
 SRC5M/Hashirama/lib/
+
+# ninjaschool source: 264MB Data/, runtime history, env config
+ninjaschool/Data/
+ninjaschool/LichSu/
+ninjaschool/config.properties
+!ninjaschool/config.properties.example
+
+# Source bundle archives
+*.zip
+*.rar
+*.7z
 
 # ==== IDE / editor ====
 .idea/
