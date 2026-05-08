@@ -96,7 +96,7 @@ public class Manager {
     public static int EVENT_SEVER = 6;
     public static byte SUKIEN = 6;
     public static String DOMAIN = "https://nrohashirama.online/";
-    public static String SERVER_NAME = "Ngọc Rồng Hashirama";
+    public static String SERVER_NAME = "Thai";
     public static int EVENT_COUNT_THAN_HUY_DIET = 0;
     public static int EVENT_COUNT_QUY_LAO_KAME = 0;
     public static int EVENT_COUNT_THAN_MEO = 0;
