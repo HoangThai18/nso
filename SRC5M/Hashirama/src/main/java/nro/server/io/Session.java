@@ -244,7 +244,7 @@ public class Session {
         // if (!clientVerified) {
         //     Service.getInstance().sendThongBaoOK(this,
         //             "Phiên bản không hợp lệ. Vui lòng phiên bản mới tại trang chủ\n"
-        //                     + "Ngọc Rồng Hashirama: nrohashirama.online");
+        //                     + "Thai: thai.local");
         //     return;
         // }
         if (Maintenance.isRuning || !ServerManager.gI().getLogin().isConnected()) {

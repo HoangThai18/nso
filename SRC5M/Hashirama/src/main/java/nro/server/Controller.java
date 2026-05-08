@@ -681,14 +681,14 @@ public class Controller {
                 //         boolean ok = java.util.Arrays.equals(expect, mac);
                 //         if (!ok) {
                 //             Service.getInstance().sendThongBaoOK(session,
-                //                     "Phiên bản không hợp lệ. Vui lòng phiên bản mới tại trang chủ nrohashirama.online");
+                //                     "Phiên bản không hợp lệ. Vui lòng phiên bản mới tại trang chủ thai.local");
                 //             session.disconnect();
                 //         } else {
                 //             session.clientVerified = true;
                 //         }
                 //     } catch (Exception ex) {
                 //         Service.getInstance().sendThongBaoOK(session,
-                //                 "Phiên bản không hợp lệ. Vui lòng phiên bản mới tại trang chủ nrohashirama.online");
+                //                 "Phiên bản không hợp lệ. Vui lòng phiên bản mới tại trang chủ thai.local");
                 //         session.disconnect();
                 //     }
                 //     break;
