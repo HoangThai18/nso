@@ -1,0 +1,101 @@
+# ==== Secrets / credentials ====
+# Chứa DB user/pass và api.key - KHÔNG commit
+SRC5M/Hashirama/config/server.properties
+SRC5M/Hashirama/config/game.properties
+SRC5M/ServerLogin/server.ini
+
+# Mẫu config có thể commit (nếu sau này tạo *.example)
+!SRC5M/Hashirama/config/server.properties.example
+!SRC5M/Hashirama/config/game.properties.example
+!SRC5M/ServerLogin/server.ini.example
+
+# Mọi file env / secret phổ biến
+*.env
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.keystore
+secrets/
+credentials*.json
+
+# ==== SQL dumps (có thể chứa dữ liệu người chơi / hash mật khẩu) ====
+SRC5M/SQL/
+SRC5M/Hashirama/Sql/
+*.sql
+*.sql.gz
+
+# ==== Build output ====
+target/
+build/
+out/
+*.class
+*.jar
+
+# ==== Distributable client binaries (Android APK, Unity PC/Xcode builds, IL2CPP) ====
+# Quá lớn để commit (mỗi file 100MB-500MB, GitHub từ chối >100MB).
+SRC5M/ClientGame/
+SRC5M/LOCAL.jar/
+SRC5M/ONLINE.jar/
+ModLocal_DoubleNew*/
+*.apk
+*.ipa
+*.aab
+
+# ==== Logs ====
+log/
+logs/
+*.log
+*.log.*
+hs_err_pid*.log
+
+# ==== Game data / runtime assets (non-source, lớn) ====
+# CLAUDE.md: templates cached lúc start; data/, resources/, Eff/, mob/ là asset chứ không phải source.
+SRC5M/Hashirama/resources/
+SRC5M/Hashirama/data/
+SRC5M/Hashirama/Eff/
+SRC5M/Hashirama/mob/
+SRC5M/Hashirama/lib/
+
+# ==== IDE / editor ====
+.idea/
+*.iml
+.vscode/
+.vs/
+.settings/
+.classpath
+.project
+nbproject/private/
+nb-configuration.xml
+
+# ==== OS ====
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# ==== Unity (mod/TuanBip) ====
+mod/TuanBip/Library/
+mod/TuanBip/Temp/
+mod/TuanBip/Obj/
+mod/TuanBip/Logs/
+mod/TuanBip/UserSettings/
+mod/TuanBip/MemoryCaptures/
+mod/TuanBip/Build/
+mod/TuanBip/Builds/
+mod/TuanBip/*.csproj
+mod/TuanBip/*.sln
+mod/TuanBip/*.unityproj
+
+# ==== Antiddos: tránh leak IP whitelist / blocklist ====
+SRC5M/antiddos/*.txt
+SRC5M/antiddos/*.log
+SRC5M/antiddos/blocked_ips*
+SRC5M/antiddos/whitelist*
+
+# ==== Tạm / backup ====
+*.bak
+*.swp
+*.tmp
+*~
