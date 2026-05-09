@@ -43,6 +43,10 @@ ModLocal_DoubleNew*/
 *.ipa
 *.aab
 
+# Built Unity 2022 IL2CPP PC client (resources.assets.resS = 308MB > GitHub 100MB limit).
+# Source/mod trees (NinjaScreenFix, NinjaOniHelmet, Nso219Pc_UnitySource) are committed separately.
+Nso219Pc/
+
 # ==== Logs ====
 log/
 logs/
