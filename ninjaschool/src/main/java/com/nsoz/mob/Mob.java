@@ -793,26 +793,28 @@ public class Mob {
                         }
                         return;
                     }
+                    int bossDrop = (int) Math.max(1, 20 * com.nsoz.server.Config.getInstance().getDropRate());
+                    int yenDrop = (int) Math.max(1, 10 * com.nsoz.server.Config.getInstance().getDropRate());
                     if (zone.tilemap.isNormal()) {
                         if (killer.mapId >= 162) {
-                            for (int i = 0; i < 20; i++) {
+                            for (int i = 0; i < bossDrop; i++) {
                                 dropItem(killer, Mob.BOSS);
                             }
                         } else {
-                            for (int i = 0; i < 20; i++) {
+                            for (int i = 0; i < bossDrop; i++) {
                                 dropItem(killer, Mob.BOSS);
                             }
                         }
                     } else if (zone.tilemap.id == 167) {
-                        for (int i = 0; i < 20; i++) {
+                        for (int i = 0; i < bossDrop; i++) {
                             dropItem(killer, Mob.BOSS_LDGT);
                         }
                     }
-                    for (int i = 0; i < 10; i++) {
+                    for (int i = 0; i < yenDrop; i++) {
                         dropItem(killer, Mob.YEN);
                     }
                     if (Event.isVietnameseWomensDay() || Event.isInternationalWomensDay()) {
-                        for (int i = 0; i < 20; i++) {
+                        for (int i = 0; i < bossDrop; i++) {
                             dropItem(killer, Mob.EVENT);
                         }
                     }
