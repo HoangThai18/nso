@@ -27,7 +27,7 @@ public class Ranking {
                 Connection conn = DbManager.getInstance().getConnection(DbManager.SERVER);
                 PreparedStatement stmt = conn.prepareStatement(
                         "SELECT `name`, CAST(JSON_EXTRACT(event_point, \"$[" + i
-                        + "]\") AS INT) AS `eventPoint` FROM players where `server_id` = ? ORDER BY `eventPoint` DESC LIMIT ?;");
+                        + "]\") AS SIGNED) AS `eventPoint` FROM players where `server_id` = ? ORDER BY `eventPoint` DESC LIMIT ?;");
                 stmt.setInt(1, Config.getInstance().getServerID());
                 stmt.setInt(2, newList.max);
                 ResultSet res = stmt.executeQuery();
