@@ -1436,6 +1436,61 @@ public class Item {
                 this.options.add(new ItemOption(option_max[i][0], param));
             }
             this.sys = randomSys;
+        } else if (id >= 1130 && id <= 1139) {
+            // Tier 130 — Cuu Thien De: same option matrix as 1100-1109, ~30% stronger params
+            int[][][] itemOptionIds = {
+                {{47, 2, 6, 7, 11, 17, 27, 28, 29, 35, 50},
+                {47, 3, 6, 7, 12, 17, 27, 28, 29, 33, 48},
+                {47, 4, 6, 7, 13, 17, 27, 28, 29, 34, 49}},
+                {{47, 2, 6, 7, 11, 17, 27, 28, 29, 35, 50},
+                {47, 3, 6, 7, 11, 17, 27, 28, 29, 33, 48},
+                {47, 4, 6, 7, 13, 17, 27, 28, 29, 34, 49}},
+                {{47, 4, 6, 7, 13, 15, 27, 28, 29, 33, 48},
+                {47, 2, 6, 7, 11, 15, 27, 28, 29, 34, 49},
+                {47, 3, 6, 7, 12, 15, 27, 28, 29, 35, 50}},
+                {{47, 4, 6, 7, 13, 17, 25, 28, 29, 33, 48},
+                {47, 2, 6, 7, 11, 15, 27, 28, 29, 34, 49},
+                {47, 3, 6, 7, 12, 15, 27, 28, 29, 35, 50}},
+                {{47, 2, 6, 7, 11, 15, 27, 28, 29, 35, 50},
+                {47, 3, 6, 7, 12, 15, 27, 28, 29, 33, 48},
+                {47, 4, 6, 7, 13, 15, 27, 28, 29, 34, 49}},
+                {{47, 2, 6, 7, 11, 15, 27, 28, 29, 35, 50},
+                {47, 3, 6, 7, 12, 15, 27, 28, 29, 33, 48},
+                {47, 4, 6, 7, 13, 15, 27, 28, 29, 34, 49}},
+                {{47, 3, 6, 7, 12, 18, 27, 28, 29, 34, 49},
+                {47, 4, 6, 7, 13, 18, 27, 28, 29, 35, 50},
+                {47, 2, 6, 7, 11, 18, 27, 28, 29, 33, 48}},
+                {{47, 3, 6, 7, 12, 18, 27, 28, 29, 34, 49},
+                {47, 4, 6, 7, 13, 18, 27, 28, 29, 35, 50},
+                {47, 2, 6, 7, 11, 18, 27, 28, 29, 33, 48}},
+                {{47, 4, 6, 7, 13, 16, 27, 28, 29, 33, 48},
+                {47, 2, 6, 7, 11, 16, 27, 28, 29, 34, 49},
+                {47, 3, 6, 7, 12, 16, 27, 28, 29, 35, 50}},
+                {{47, 4, 6, 7, 13, 16, 27, 28, 29, 33, 48},
+                {47, 2, 6, 7, 11, 16, 27, 28, 29, 34, 49},
+                {47, 3, 6, 7, 12, 16, 27, 28, 29, 35, 50}}
+            };
+            int[] itemOptionParams = {80, 100, 200, 200, 100, 100, 22, 14, 1000, 250, 1000};
+            byte randomSys = (byte) NinjaUtils.nextInt(1, 3);
+            int indexItem = id - 1130;
+            int[] itemOptionId = itemOptionIds[indexItem][randomSys - 1];
+            int[][] option_max = new int[itemOptionId.length][2];
+            for (int i = 0; i < itemOptionId.length; i++) {
+                int optionId = itemOptionId[i];
+                int param = itemOptionParams[i];
+                option_max[i][0] = optionId;
+                if (optionId == 16) {
+                    option_max[i][1] = 42;
+                } else {
+                    option_max[i][1] = param;
+                }
+            }
+            int[][] option_min = NinjaUtils.getOptionShop(option_max);
+            for (int i = 0; i < option_max.length; i++) {
+                int param = isMaxOption ? option_max[i][1] : NinjaUtils.nextInt(option_min[i][1], option_max[i][1]);
+                this.options.add(new ItemOption(option_max[i][0], param));
+            }
+            this.sys = randomSys;
         } else if (id >= 1110 && id <= 1113) {
             int[][][] itemOptionIds = {
                 {{47, 5, 6, 7, 12, 20, 30, 31, 32, 36, 46},
@@ -1473,6 +1528,49 @@ public class Item {
                 this.options.add(new ItemOption(option_max[i][0], param));
             }
             this.sys = randomSys;
+        } else if (id >= 1140 && id <= 1199) {
+            // Tier 150/180/200 (Hồn Đế / Thiên Vương / Cửu Vũ Thần) — 20 slots/tier × 3 tiers = 60 items
+            int tierIdx = (id - 1140) / 20;       // 0..2
+            int slotIdx = (id - 1140) % 20;       // 0..19
+            int paramScale = (tierIdx == 0) ? 110 : (tierIdx == 1 ? 130 : 160);   // % of base 1130 params
+            int[] itemOptionId;
+            if (slotIdx <= 1) {                                    // mũ
+                itemOptionId = new int[]{47, 2, 6, 7, 11, 17, 27, 28, 29, 35, 50};
+            } else if (slotIdx <= 7) {                             // 6 vũ khí
+                itemOptionId = new int[]{47, 5, 6, 7, 12, 20, 30, 31, 32, 36, 46};
+            } else if (slotIdx <= 9) {                             // áo
+                itemOptionId = new int[]{47, 4, 6, 7, 13, 17, 25, 28, 29, 33, 48};
+            } else if (slotIdx == 10) {                            // quần
+                itemOptionId = new int[]{47, 2, 6, 7, 11, 15, 27, 28, 29, 35, 50};
+            } else if (slotIdx <= 12) {                            // găng
+                itemOptionId = new int[]{47, 4, 6, 7, 13, 15, 27, 28, 29, 33, 48};
+            } else if (slotIdx == 13) {                            // giày
+                itemOptionId = new int[]{47, 3, 6, 7, 12, 15, 27, 28, 29, 33, 48};
+            } else if (slotIdx <= 15) {                            // hạ giáp
+                itemOptionId = new int[]{47, 2, 6, 7, 11, 15, 27, 28, 29, 35, 50};
+            } else if (slotIdx == 16) {                            // trang sức
+                itemOptionId = new int[]{47, 3, 6, 7, 12, 18, 27, 28, 29, 34, 49};
+            } else if (slotIdx <= 18) {                            // ngoa
+                itemOptionId = new int[]{47, 4, 6, 7, 13, 16, 27, 28, 29, 33, 48};
+            } else {                                               // phù (19)
+                itemOptionId = new int[]{47, 2, 6, 7, 11, 18, 27, 28, 29, 33, 48};
+            }
+            int[] baseParams = {80, 100, 200, 200, 100, 100, 22, 14, 1000, 250, 1000};
+            int[][] option_max = new int[itemOptionId.length][2];
+            for (int i = 0; i < itemOptionId.length; i++) {
+                option_max[i][0] = itemOptionId[i];
+                int p = baseParams[i] * paramScale / 100;
+                if (itemOptionId[i] == 16) {
+                    p = 42 + tierIdx * 8;
+                }
+                option_max[i][1] = p;
+            }
+            int[][] option_min = NinjaUtils.getOptionShop(option_max);
+            for (int i = 0; i < option_max.length; i++) {
+                int param = isMaxOption ? option_max[i][1] : NinjaUtils.nextInt(option_min[i][1], option_max[i][1]);
+                this.options.add(new ItemOption(option_max[i][0], param));
+            }
+            this.sys = (byte) NinjaUtils.nextInt(1, 3);
         } else if (id == 1094) {
             int[][] option_max = new int[11][2];
             option_max[0][0] = 0;

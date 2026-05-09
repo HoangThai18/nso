@@ -36,6 +36,7 @@ public class ItemManager {
     
     private final ArrayList<ItemTemplate> listItemGloryTask = new ArrayList<>();
     private final ArrayList<ItemTemplate> itemTemplates = new ArrayList<>();
+    private final java.util.HashMap<Integer, ItemTemplate> itemTemplateById = new java.util.HashMap<>();
     private final ArrayList<ItemOptionTemplate> optionTemplates = new ArrayList<>();
     @Getter
     private byte[] data;
@@ -52,12 +53,17 @@ public class ItemManager {
         return this.optionTemplates.size();
     }
 
-    public String getItemName(int index) {
-        return itemTemplates.get(index).name;
+    public String getItemName(int id) {
+        ItemTemplate t = itemTemplateById.get(id);
+        return t != null ? t.name : null;
     }
 
-    public ItemTemplate getItemTemplate(int index) {
-        return itemTemplates.get(index);
+    public ItemTemplate getItemTemplate(int id) {
+        ItemTemplate t = itemTemplateById.get(id);
+        if (t != null) return t;
+        // Fallback: legacy id == list-index pattern (for very old code paths that may pass index)
+        if (id >= 0 && id < itemTemplates.size()) return itemTemplates.get(id);
+        return null;
     }
 
     public ItemOptionTemplate getItemOptionTemplate(int index) {
@@ -74,13 +80,32 @@ public class ItemManager {
                 dos.writeUTF(item.name);
                 dos.writeByte(item.type);
             }
-            dos.writeShort(itemTemplates.size());
-            for (ItemTemplate item : itemTemplates) {
+            // Client tra cứu item template bằng array index → phải pad các gap ID
+            // bằng placeholder để index trong client = id thật trong DB.
+            int maxId = 0;
+            for (ItemTemplate t : itemTemplates) if (t.id > maxId) maxId = t.id;
+            int total = maxId + 1;
+            dos.writeShort(total);
+            for (int id = 0; id < total; id++) {
+                ItemTemplate item = itemTemplateById.get(id);
+                if (item == null) {
+                    // placeholder cho gap — empty name & default fields
+                    dos.writeByte(0);
+                    dos.writeByte(0);
+                    dos.writeUTF("");
+                    dos.writeUTF("");
+                    dos.writeByte(0);
+                    dos.writeShort(0);
+                    dos.writeShort(-1);
+                    dos.writeBoolean(false);
+                    continue;
+                }
                 dos.writeByte(item.type);
                 dos.writeByte(item.gender);
                 dos.writeUTF(item.name);
                 dos.writeUTF(item.description);
-                dos.writeByte(item.level);
+                // Client đọc signed byte → cap 127 để tránh hiển thị âm cho lv > 127
+                dos.writeByte(Math.min(127, (int) item.level));
                 dos.writeShort(item.icon);
                 dos.writeShort(item.part);
                 dos.writeBoolean(item.isUpToUp);
@@ -190,6 +215,7 @@ public class ItemManager {
 
     public void add(ItemTemplate entry) {
         itemTemplates.add(entry);
+        itemTemplateById.put(entry.id, entry);
     }
 
     public void add(ItemOptionTemplate option) {
@@ -198,6 +224,7 @@ public class ItemManager {
 
     public void remove(ItemTemplate itemTemplate) {
         itemTemplates.remove(itemTemplate);
+        itemTemplateById.remove(itemTemplate.id);
     }
 
     public void remove(ItemOptionTemplate itemOptionTemplate) {
