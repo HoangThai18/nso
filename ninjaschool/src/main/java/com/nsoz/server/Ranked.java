@@ -96,7 +96,7 @@ public class Ranked {
             Vector<String> ranked = new Vector<>();
             Connection conn = DbManager.getInstance().getConnection(DbManager.SERVER);
             PreparedStatement stmt = conn.prepareStatement(
-                    "SELECT `name`, CAST(JSON_EXTRACT(data, \"$.exp\") AS INT) AS `exp`, CAST(JSON_EXTRACT(data, \"$.levelUpTime\") AS INT) AS `levelUpTime` FROM players where `server_id` = ? ORDER BY `exp` DESC, `levelUpTime` ASC LIMIT 10;");
+                    "SELECT `name`, CAST(JSON_EXTRACT(data, \"$.exp\") AS SIGNED) AS `exp`, CAST(JSON_EXTRACT(data, \"$.levelUpTime\") AS SIGNED) AS `levelUpTime` FROM players where `server_id` = ? ORDER BY `exp` DESC, `levelUpTime` ASC LIMIT 10;");
             stmt.setInt(1, Config.getInstance().getServerID());
             ResultSet res = stmt.executeQuery();
             ArrayList<CaoThu> list = new ArrayList<>();
@@ -130,7 +130,7 @@ public class Ranked {
             Vector<String> ranked = new Vector<>();
             Connection conn = DbManager.getInstance().getConnection(DbManager.SERVER);
             PreparedStatement stmt = conn.prepareStatement(
-                    "SELECT `name`, CAST(JSON_EXTRACT(data, \"$.exp\") AS INT) AS `exp`, CAST(JSON_EXTRACT(data, \"$.levelUpTime\") AS INT) AS `levelUpTime` FROM players where `server_id` = ? and `class` = ? ORDER BY `exp` DESC, `levelUpTime` ASC LIMIT 10;");
+                    "SELECT `name`, CAST(JSON_EXTRACT(data, \"$.exp\") AS SIGNED) AS `exp`, CAST(JSON_EXTRACT(data, \"$.levelUpTime\") AS SIGNED) AS `levelUpTime` FROM players where `server_id` = ? and `class` = ? ORDER BY `exp` DESC, `levelUpTime` ASC LIMIT 10;");
             stmt.setInt(1, Config.getInstance().getServerID());
             stmt.setInt(2, clazz);
             ResultSet res = stmt.executeQuery();

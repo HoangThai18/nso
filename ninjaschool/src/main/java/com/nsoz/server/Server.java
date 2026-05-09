@@ -936,6 +936,11 @@ public class Server {
             WorldManager.getInstance().start();
             SocketIO.init();
             SpawnBossManager.getInstance().init();
+            try {
+                com.nsoz.bot.FarmingBotManager.getInstance().rehydrate();
+            } catch (Exception ex) {
+                com.nsoz.util.Log.error("[FarmBot] rehydrate fail: " + ex.getMessage(), ex);
+            }
 //            SpawnBossManager.getInstance().spawn(6, 0, 0, SpawnBossManager.THUONG, SpawnBossManager.ALL);
 //            SpawnBossManager.getInstance().spawn(18, 0, 0, SpawnBossManager.THUONG, SpawnBossManager.ALL);
             SpawnBossManager.getInstance().spawnRepeat(SpawnBossManager.THUONG, 1, SpawnBossManager.RANDOM);
@@ -964,6 +969,7 @@ public class Server {
             server = new ServerSocket(port);
             start = true;
             id = 0;
+            try { com.nsoz.web.AdminWeb.start(); } catch (Throwable adminWebErr) { Log.error("AdminWeb start failed: " + adminWebErr.getMessage(), adminWebErr); }
             Log.info("Start server Success!");
             while (start) {
                 try {

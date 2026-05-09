@@ -94,7 +94,7 @@ public class Events {
             for (int i = 0; i < 3; i++) {
                 PreparedStatement stmt = conn.prepareStatement(
                         "SELECT `name`, CAST(JSON_EXTRACT(event_point, \"$[" + i
-                        + "]\") AS INT) AS `eventPoint` FROM players ORDER BY `eventPoint` DESC LIMIT 20;");
+                        + "]\") AS SIGNED) AS `eventPoint` FROM players ORDER BY `eventPoint` DESC LIMIT 20;");
                 ResultSet res = stmt.executeQuery();
 
                 ListLeaderBoard newList = new ListLeaderBoard(i);

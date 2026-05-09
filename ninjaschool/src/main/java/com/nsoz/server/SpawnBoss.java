@@ -46,15 +46,27 @@ public class SpawnBoss {
             currMonster.die();
             currMonster = null;
         }
+        if (map == null || map.getZones() == null || map.getZones().isEmpty()) {
+            Log.warn("SpawnBoss: bỏ qua - map không có zone (map=" + (map == null ? "null" : map.id) + ")");
+            return;
+        }
         int zoneId = NinjaUtils.nextInt(map.getZones().size());
         Zone z = map.getZoneById(zoneId);
+        if (z == null) {
+            Log.warn("SpawnBoss: zoneId " + zoneId + " trên map " + map.id + " trả về null");
+            return;
+        }
         int mobID = mobs.next();
         MobTemplate mobTemplate = MobManager.getInstance().find(mobID);
+        if (mobTemplate == null) {
+            Log.warn("SpawnBoss: mob template " + mobID + " không tồn tại");
+            return;
+        }
         Mob mob = z.getMobFactory().createBoss((short) mobTemplate.getId(), mobTemplate.getHp(), mobTemplate.getLevel(), x, y);
         z.addMob(mob);
         currMonster = mob;
         String text = mob.template.name + " đã xuất hiện ở " + z.tilemap.name;
         GlobalService.getInstance().chat("Hệ thống", text);
-        Log.debug(text + " khu "+ z.id);
+        Log.debug(text + " khu " + z.id);
     }
 }

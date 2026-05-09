@@ -10,6 +10,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 import lombok.Getter;
+import lombok.Setter;
 
 /**
  *
@@ -55,22 +56,36 @@ public class Config {
     private String websocketHost;
     private int websocketPort;
 
-    // Game
-    private double maxPercentAdd;
-    private int sale;
+    // Game (admin-tunable knobs marked @Setter)
+    @Setter private double maxPercentAdd;
+    @Setter private int sale;
     private boolean showLog;
-    private boolean shinwa;
-    private int shinwaFee;
+    @Setter private boolean shinwa;
+    @Setter private int shinwaFee;
     private int auctionMax;
     private int shinwaMax;
-    private boolean arena;
-    private int ipAddressLimit;
+    @Setter private boolean arena;
+    @Setter private int ipAddressLimit;
     private int maxQuantity;
     private String serverDir;
-    private String notification;
+    @Setter private String notification;
     private int messageSizeMax;
     private String event;
-    private int EXP;
+    @Setter private int EXP;
+    @Setter private double dropRate = 1.0;
+
+    // AutoPlayer / LLM planner
+    private boolean botLlmEnabled;
+    private String botLlmProvider = "deepseek";
+    private String botLlmModel = "deepseek-chat";
+    private String botLlmEndpoint = "https://api.deepseek.com/v1/chat/completions";
+    private String botLlmApiKey = "";
+    private int botLlmPlanIntervalSec = 60;
+    private int botMax = 200;
+    /** Mẫu số chia exp giả lập farm. Càng cao càng chậm. 0 = tắt simulateKill. */
+    private int botSimExpDivisor = 200;
+    /** Khoảng cách giữa 2 lần simulateKill, ms. */
+    private int botSimExpIntervalMs = 30000;
 
     public boolean load() {
         try {
@@ -139,6 +154,36 @@ public class Config {
                 EXP = Integer.parseInt(props.getProperty("game.EXP"));
             } else {
                 EXP = 1;
+            }
+            if (props.containsKey("game.drop.rate")) {
+                dropRate = Double.parseDouble(props.getProperty("game.drop.rate"));
+            }
+            if (props.containsKey("bot.llm.enabled")) {
+                botLlmEnabled = Boolean.parseBoolean(props.getProperty("bot.llm.enabled"));
+            }
+            if (props.containsKey("bot.llm.provider")) {
+                botLlmProvider = props.getProperty("bot.llm.provider");
+            }
+            if (props.containsKey("bot.llm.model")) {
+                botLlmModel = props.getProperty("bot.llm.model");
+            }
+            if (props.containsKey("bot.llm.endpoint")) {
+                botLlmEndpoint = props.getProperty("bot.llm.endpoint");
+            }
+            if (props.containsKey("bot.llm.api.key")) {
+                botLlmApiKey = props.getProperty("bot.llm.api.key");
+            }
+            if (props.containsKey("bot.llm.plan.interval.sec")) {
+                botLlmPlanIntervalSec = Integer.parseInt(props.getProperty("bot.llm.plan.interval.sec"));
+            }
+            if (props.containsKey("bot.max")) {
+                botMax = Integer.parseInt(props.getProperty("bot.max"));
+            }
+            if (props.containsKey("bot.sim.exp.divisor")) {
+                botSimExpDivisor = Integer.parseInt(props.getProperty("bot.sim.exp.divisor"));
+            }
+            if (props.containsKey("bot.sim.exp.interval.ms")) {
+                botSimExpIntervalMs = Integer.parseInt(props.getProperty("bot.sim.exp.interval.ms"));
             }
         } catch (IOException | NumberFormatException ex) {
             Log.error("load config err: " + ex.getMessage(), ex);

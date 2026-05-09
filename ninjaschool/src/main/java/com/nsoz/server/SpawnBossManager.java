@@ -152,14 +152,14 @@ public class SpawnBossManager {
         return spawnBosses.get(key);
     }
 
-    private void spawnRandom(String key) {
+    public void spawnRandom(String key) {
         List<SpawnBoss> list = getListSpawnBoss(key);
         int rand = NinjaUtils.nextInt(list.size());
         SpawnBoss sp = list.get(rand);
         sp.spawn();
     }
 
-    private void spawnAll(String key) {
+    public void spawnAll(String key) {
         List<SpawnBoss> list = getListSpawnBoss(key);
         for (SpawnBoss spawn : list) {
             spawn.spawn();
