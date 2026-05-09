@@ -5,6 +5,8 @@
  */
 package com.nsoz.admin;
 
+import com.nsoz.bot.FarmingBotManager;
+import com.nsoz.bot.FarmingNinja;
 import com.nsoz.constants.CMDInputDialog;
 import com.nsoz.constants.CMDMenu;
 import com.nsoz.constants.ItemName;
@@ -756,6 +758,14 @@ public class AdminService {
             MapManager.getInstance().talentShow.showMenu(p);
             return true;
         }
+        if (text.startsWith("botfarm") && p.user.isAdmin()) {
+            handleBotFarm(p, text, false);
+            return true;
+        }
+        if (text.startsWith("botquest") && p.user.isAdmin()) {
+            handleBotFarm(p, text, true);
+            return true;
+        }
         if (p.isModeAdd) {
             String[] args = text.split(" ");
             if (args[0].equals("body")) {
@@ -857,5 +867,81 @@ public class AdminService {
             }*/
         }}
         return false;
+    }
+
+    /**
+     * Cú pháp:
+     *   bot new [tên] [level] [classId]    -> spawn 1 AutoPlayer
+     *   bot spawn N [level] [classId]      -> spawn N AutoPlayer
+     *   bot list                            -> liệt kê id các bot đang chạy
+     *   bot clear                           -> xoá toàn bộ bot in-memory (giữ DB row)
+     *
+     * Tham số `questing` giữ lại cho tương thích lệnh cũ /botquest, /botfarm — bị bỏ qua.
+     */
+    private void handleBotFarm(Char p, String text, boolean questing) {
+        String[] args = text.split("\\s+");
+        if (args.length < 2) {
+            p.serverDialog("bot new|spawn|list|clear");
+            return;
+        }
+        String sub = args[1];
+        FarmingBotManager mgr = FarmingBotManager.getInstance();
+        switch (sub) {
+            case "new": {
+                String name = args.length > 2 ? args[2] : "Bot";
+                int level = parseInt(args, 3, Math.max(1, p.level));
+                byte classId = (byte) parseInt(args, 4, p.classId);
+                FarmingNinja bot = mgr.spawn(name, level, classId, p.mapId, p.x, p.y);
+                if (bot == null) {
+                    p.serverDialog("Spawn lỗi: map " + p.mapId + " không tìm thấy hoặc không có zone");
+                } else {
+                    p.serverMessage("Đã spawn AutoPlayer id=" + bot.id
+                            + " name=" + bot.name + " level=" + level);
+                }
+                break;
+            }
+            case "spawn": {
+                int n = parseInt(args, 2, 5);
+                int level = parseInt(args, 3, Math.max(1, p.level));
+                byte classId = (byte) parseInt(args, 4, p.classId);
+                int ok = 0;
+                for (int i = 0; i < n; i++) {
+                    short dx = (short) (p.x + ((i % 2 == 0 ? 1 : -1) * (10 + i * 6)));
+                    FarmingNinja bot = mgr.randomName("Bot", level, classId, p.mapId, dx, p.y);
+                    if (bot != null) ok++;
+                }
+                p.serverMessage("Đã spawn " + ok + "/" + n + " AutoPlayer");
+                break;
+            }
+            case "list": {
+                StringBuilder sb = new StringBuilder();
+                sb.append("Đang chạy: ").append(mgr.size()).append(" bot\n");
+                int i = 0;
+                for (FarmingNinja b : mgr.list()) {
+                    if (i++ >= 20) { sb.append("..."); break; }
+                    sb.append(b.id).append(' ').append(b.name)
+                            .append(" lv").append(b.level)
+                            .append(" map").append(b.mapId).append('\n');
+                }
+                p.getService().showAlert("Bots", sb.toString());
+                break;
+            }
+            case "clear": {
+                int n = mgr.despawnAll();
+                p.serverMessage("Đã gỡ " + n + " bot");
+                break;
+            }
+            default:
+                p.serverDialog("bot new|spawn|list|clear");
+        }
+    }
+
+    private static int parseInt(String[] args, int idx, int def) {
+        if (idx >= args.length) return def;
+        try {
+            return Integer.parseInt(args[idx]);
+        } catch (Exception e) {
+            return def;
+        }
     }
 }
