@@ -33,6 +33,10 @@ out/
 *.class
 *.jar
 
+# .NET (NinjaScreenFix, NinjaOniHelmet plugin builds)
+bin/
+obj/
+
 # ==== Distributable client binaries (Android APK, Unity PC/Xcode builds, IL2CPP) ====
 # Quá lớn để commit (mỗi file 100MB-500MB, GitHub từ chối >100MB).
 SRC5M/ClientGame/
