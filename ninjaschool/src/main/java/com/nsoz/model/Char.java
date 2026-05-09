@@ -415,6 +415,12 @@ public class Char {
     @Setter
     private boolean isAutoPlay;
 
+    /** Auto làm nhiệm vụ — toggle qua Thiên Biên Lệnh hoặc chat /autoquest. */
+    @Getter
+    @Setter
+    private boolean autoQuest;
+    private long lastAutoQuestTickAt;
+
     @Getter
     @Setter
     private int range = -1;
@@ -694,6 +700,15 @@ public class Char {
     public void updateEveryHalfSecond() {
         if (isInfected() && (isVillage() || isSchool())) {
             cure();
+        }
+        // Auto làm nhiệm vụ cho real player: chạy mỗi 3s, skip subtask cần NPC,
+        // teleport tới task map khi cần. Không áp dụng cho Bot (đã có AutoPlayer riêng).
+        if (autoQuest && this.user != null && !(this instanceof com.nsoz.bot.Bot) && !this.isDead) {
+            long _now = System.currentTimeMillis();
+            if (_now - lastAutoQuestTickAt >= 3000L) {
+                lastAutoQuestTickAt = _now;
+                try { autoQuestTick(); } catch (Exception ignored) {}
+            }
         }
         int hp = 0;
         int mp = 0;
@@ -2647,6 +2662,18 @@ public class Char {
                     getService().turnOnAuto();
                 } else {
                     getService().turnOffAuto();
+                }
+            }));
+            menus.add(new Menu(CMDMenu.EXECUTE, "Auto nhiệm vụ: " + (autoQuest ? "Tắt" : "Bật"), () -> {
+                this.autoQuest = !this.autoQuest;
+                if (this.autoQuest) {
+                    if (!this.isAutoPlay) {
+                        this.isAutoPlay = true;
+                        try { getService().turnOnAuto(); } catch (Exception ignored) {}
+                    }
+                    getService().serverMessage("[Auto NV] Đã BẬT — sẽ tự nhận quest, skip NPC, đi map quest, đánh quái.");
+                } else {
+                    getService().serverMessage("[Auto NV] Đã TẮT.");
                 }
             }));
             menus.add(new Menu(CMDMenu.EXECUTE, "Cài đặt", () -> {
@@ -5956,6 +5983,10 @@ public class Char {
             }
             text = text.replace("\n", " ");
             _char.getService().chat(setNameVip(this.name), text);
+            // Hook: nếu người nhận là bot AutoPlayer, dispatch sang LLM reply.
+            if (_char instanceof com.nsoz.bot.AutoPlayer) {
+                ((com.nsoz.bot.AutoPlayer) _char).onWhisper(this.name, text);
+            }
         } catch (Exception ex) {
             Log.error("err: " + ex.getMessage(), ex);
         }
@@ -10333,18 +10364,43 @@ public class Char {
             Date dateRollCall = NinjaUtils.getDate(user.lastAttendance);
             Date now = new Date();
             if (!DateUtils.isSameDay(now, dateRollCall)) {
-                addYen(5000000);
-                int Gold = 0;
+                long yenReward = 5000000L;
+                int gold;
                 if (user.isVIP >= 1 && user.isVIP <= 5) {
-                    Gold = 1000 * user.isVIP;
+                    gold = 1000 * user.isVIP;
                 } else if (user.session.getCountAttendance() < 10) {
-                    Gold = 500;
+                    gold = 500;
                 } else {
-                    Gold = 100;
+                    gold = 100;
                 }
-                addGold(Gold);
+                // Streak: cộng dồn nếu lần trước là hôm qua, ngược lại reset
+                long oneDayMs = 24L * 60 * 60 * 1000;
+                long diff = now.getTime() - user.lastAttendance;
+                int streak;
+                if (user.lastAttendance > 0 && diff <= 2 * oneDayMs && diff >= oneDayMs / 2) {
+                    streak = user.session.getCountAttendance() + 1;
+                } else {
+                    streak = 1;
+                }
+                // Bonus mỗi 7 ngày liên tiếp
+                long bonusYen = 0;
+                int bonusGold = 0;
+                if (streak > 0 && streak % 7 == 0) {
+                    bonusYen = 5000000L * (streak / 7);
+                    bonusGold = 200 * (streak / 7);
+                    yenReward += bonusYen;
+                    gold += bonusGold;
+                }
+                addYen(yenReward);
+                addGold(gold);
                 user.lastAttendance = now.getTime();
                 user.session.addAttendance();
+                String msg = String.format("Điểm danh ngày %d liên tiếp! +%,d yên, +%d vàng", streak, yenReward, gold);
+                if (bonusYen > 0) {
+                    msg += String.format(" (mốc 7 ngày: +%,d yên, +%d vàng)", bonusYen, bonusGold);
+                }
+                serverMessage(msg);
+                getService().npcChat(NpcName.ADMIN, msg);
             } else {
                 getService().npcChat(NpcName.ADMIN, "Con hãy chờ ngày tiếp theo để nhận quà tiếp.");
             }
@@ -14209,7 +14265,7 @@ public class Char {
     public void loadDisplay() {
         try {
             PreparedStatement ps = DbManager.getInstance().getConnection(DbManager.LOAD_CHAR).prepareStatement(
-                    "SELECT `players`.`name`, `players`.`gender`, `players`.`class`, `players`.`last_logout_time`, `players`.`head`, `players`.`head2`, `players`.`body`, `players`.`weapon`, `players`.`leg`, `players`.`online`, CAST(JSON_EXTRACT(data, \"$.exp\") AS INT) AS `exp` FROM `players` WHERE `players`.`id` = ?");
+                    "SELECT `players`.`name`, `players`.`gender`, `players`.`class`, `players`.`last_logout_time`, `players`.`head`, `players`.`head2`, `players`.`body`, `players`.`weapon`, `players`.`leg`, `players`.`online`, CAST(JSON_EXTRACT(data, \"$.exp\") AS SIGNED) AS `exp` FROM `players` WHERE `players`.`id` = ?");
             ps.setInt(1, this.id);
             ResultSet rs = ps.executeQuery();
             try {
@@ -17694,9 +17750,8 @@ public class Char {
                 itemMap.setItem(item);
                 itemMap.setOwnerID(-1);
                 removeItem(indexUI, item.getQuantity(), false);
-                getService().saleItem(indexUI, item.getQuantity());
-//                zone.addItemMap(itemMap);
-//                zone.getService().throwItem(this, indexUI, itemMap);
+                zone.addItemMap(itemMap);
+                zone.getService().throwItem(this, (byte) indexUI, itemMap);
                 Item itm = itemMap.getItem();
                 if (itm.isSaveHistory()) {
                     History history = new History(this.id, History.BO_VAT_PHAM);
@@ -19340,6 +19395,85 @@ public class Char {
                 zone.getService().loadLevel(this);
             }
             getService().addExp(exp);
+        }
+    }
+
+    /**
+     * Auto-quest tick cho real player. Logic giống AutoPlayer.questTick:
+     *   - Nếu chưa có task → takingTask
+     *   - Nếu subtask không cần kill mob (NPC talk) → updateTask để skip cả quest
+     *   - Nếu subtask cần kill mob nhưng map hiện tại không có → teleport sang task map
+     */
+    public void autoQuestTick() {
+        try {
+            // Force skip mọi quest non-mob hoặc quest mà player vốn không thể hoàn thành
+            // (vd lv 150 class 0 kẹt ở NV_LAN_DAU_DUNG_KIEM vì chưa đổi lớp).
+            int[] skipTasks = {
+                    com.nsoz.constants.TaskName.NV_GIA_TANG_SUC_MANH,
+                    com.nsoz.constants.TaskName.NV_LAN_DAU_DUNG_KIEM,
+            };
+            for (int t : skipTasks) {
+                if (this.taskId == t) {
+                    updateTask();
+                    getService().serverMessage("[Auto] Force skip quest #" + t);
+                    return;
+                }
+            }
+            if (taskMain == null) {
+                takingTask();
+                if (taskMain == null) return;
+                getService().serverMessage("[Auto] Nhận quest mới");
+                return;
+            }
+            com.nsoz.task.TaskTemplate tpl = taskMain.template;
+            if (tpl == null) return;
+            short[][] mobs = tpl.getMobs();
+            int idx = taskMain.index;
+            boolean noMobReq = (mobs == null || mobs.length == 0
+                    || idx >= mobs.length
+                    || mobs[idx] == null || mobs[idx].length == 0
+                    || mobs[idx][0] == 0);
+            if (noMobReq) {
+                updateTask();
+                getService().serverMessage("[Auto] Skip quest cần NPC/vũ khí, sang quest kế tiếp");
+                return;
+            }
+            // Subtask cần kill mob — nếu không có mob trong zone → teleport
+            byte tmid = getTaskMapId();
+            if (tmid >= 0 && (tmid & 0xff) != mapId) {
+                com.nsoz.map.Map m = com.nsoz.map.MapManager.getInstance().find(tmid & 0xff);
+                if (m != null) {
+                    com.nsoz.map.zones.Zone z = pickAutoQuestZone(m);
+                    if (z != null) {
+                        short[] xy = com.nsoz.util.NinjaUtils.getFirstPosition((short) (tmid & 0xff));
+                        if (xy != null && xy.length >= 2) setXY(xy[0], xy[1]);
+                        changeMap(tmid & 0xff);
+                        getService().serverMessage("[Auto] Đi map " + (tmid & 0xff) + " làm quest");
+                    }
+                }
+            }
+            if (!isAutoPlay) {
+                isAutoPlay = true;
+                try { getService().turnOnAuto(); } catch (Exception ignored) {}
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private com.nsoz.map.zones.Zone pickAutoQuestZone(com.nsoz.map.Map m) {
+        try {
+            java.util.List<com.nsoz.map.zones.Zone> zs = m.getZones();
+            if (zs == null || zs.isEmpty()) return null;
+            com.nsoz.map.zones.Zone best = null;
+            int bestCount = -1;
+            for (com.nsoz.map.zones.Zone z : zs) {
+                if (z == null) continue;
+                int n = z.getLivingMonsters().size();
+                if (n > bestCount) { bestCount = n; best = z; }
+            }
+            if (best != null && bestCount > 0) return best;
+            return zs.get(0);
+        } catch (Exception e) {
+            return m.rand();
         }
     }
 
