@@ -2656,7 +2656,18 @@ public class Char {
 
         if (item.id == ItemName.THIEN_BIEN_LENH) {
             menus.clear();
-            menus.add(new Menu(CMDMenu.EXECUTE, (!isAutoPlay ? "Bật" : "Tắt"), () -> {
+            menus.add(new Menu(CMDMenu.EXECUTE, "Hoàn thành nhiệm vụ này", () -> {
+                completeCurrentTask();
+            }));
+            menus.add(new Menu(CMDMenu.EXECUTE, "Bỏ qua 5 nhiệm vụ", () -> {
+                int done = skipTasks(5);
+                getService().serverMessage("[TBL] Đã bỏ qua " + done + " nhiệm vụ. Quest hiện tại: #" + this.taskId);
+            }));
+            menus.add(new Menu(CMDMenu.EXECUTE, "Bỏ qua 20 nhiệm vụ", () -> {
+                int done = skipTasks(20);
+                getService().serverMessage("[TBL] Đã bỏ qua " + done + " nhiệm vụ. Quest hiện tại: #" + this.taskId);
+            }));
+            menus.add(new Menu(CMDMenu.EXECUTE, (!isAutoPlay ? "Auto chiến đấu: Bật" : "Auto chiến đấu: Tắt"), () -> {
                 this.isAutoPlay = !this.isAutoPlay;
                 if (this.isAutoPlay) {
                     getService().turnOnAuto();
@@ -2672,6 +2683,7 @@ public class Char {
                         try { getService().turnOnAuto(); } catch (Exception ignored) {}
                     }
                     getService().serverMessage("[Auto NV] Đã BẬT — sẽ tự nhận quest, skip NPC, đi map quest, đánh quái.");
+                    try { autoQuestTick(); } catch (Exception ignored) {}
                 } else {
                     getService().serverMessage("[Auto NV] Đã TẮT.");
                 }
@@ -19404,6 +19416,76 @@ public class Char {
      *   - Nếu subtask không cần kill mob (NPC talk) → updateTask để skip cả quest
      *   - Nếu subtask cần kill mob nhưng map hiện tại không có → teleport sang task map
      */
+    /**
+     * Hoàn thành ngay quest hiện tại — nhận thưởng (exp/yen/item) qua finishTask(true)
+     * và sang quest kế. Nếu chưa có taskMain thì nhận trước rồi finishTask.
+     * Gọi từ menu Thiên Biên Lệnh "Hoàn thành nhiệm vụ này".
+     */
+    public void completeCurrentTask() {
+        try {
+            if (taskMain == null) {
+                takingTask();
+            }
+            int prevTaskId = this.taskId;
+            if (taskMain != null) {
+                try {
+                    java.lang.reflect.Method m =
+                            Char.class.getDeclaredMethod("finishTask", boolean.class);
+                    m.setAccessible(true);
+                    m.invoke(this, true);
+                } catch (Exception e) {
+                    Log.error("[TBL] finishTask invoke: " + e.getMessage(), e);
+                }
+            }
+            // Nếu finishTask không advance (vd thiếu slot bag) → fallback skip cứng
+            if (this.taskId == prevTaskId) {
+                if (taskMain != null) updateTask(); else { taskId++; initListCanEnterMap(); }
+                getService().serverMessage("[TBL] Skip cứng nhiệm vụ #" + prevTaskId
+                        + " (finishTask block — kiểm tra slot túi đồ).");
+            } else {
+                getService().serverMessage("[TBL] Hoàn thành nhiệm vụ #" + prevTaskId
+                        + " → quest kế #" + this.taskId);
+            }
+        } catch (Exception e) {
+            Log.error("[TBL] completeCurrentTask: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Skip n nhiệm vụ liên tiếp (ưu tiên finishTask để nhận thưởng, fallback updateTask).
+     * Trả về số nhiệm vụ thực sự đã skip.
+     */
+    public int skipTasks(int n) {
+        int done = 0;
+        for (int i = 0; i < n; i++) {
+            int before = this.taskId;
+            try {
+                if (taskMain == null) {
+                    takingTask();
+                }
+                if (taskMain != null) {
+                    try {
+                        java.lang.reflect.Method m =
+                                Char.class.getDeclaredMethod("finishTask", boolean.class);
+                        m.setAccessible(true);
+                        m.invoke(this, true);
+                    } catch (Exception ignored) {}
+                }
+                if (this.taskId == before) {
+                    if (taskMain != null) {
+                        updateTask();
+                    } else {
+                        taskId++;
+                        initListCanEnterMap();
+                    }
+                }
+            } catch (Exception ignored) {}
+            if (this.taskId > before) done++;
+            else break;
+        }
+        return done;
+    }
+
     public void autoQuestTick() {
         try {
             // Force skip mọi quest non-mob hoặc quest mà player vốn không thể hoàn thành
